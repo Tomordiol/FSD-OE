@@ -1,0 +1,1043 @@
+{
+  "info": {
+    "_postman_id": "a7f1c2e4-8b91-4d3c-9c11-e5a6b8c9d012",
+    "name": "E-Waste Connect API Collection",
+    "description": "Complete REST API testing collection for E-Waste Connect – Smart E-Waste Collection Management Platform. Covers Authentication, Citizen workflows, Collection Centres, Staff operations, Admin management, and validation failure cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "citizenToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staffToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "centreId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdCentreId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "item": [
+        {
+          "event": [
+            {
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"API and MongoDB are ready\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().database).to.eql(\"connected\");",
+                  "});"
+                ]
+              },
+              "listen": "test"
+            }
+          ],
+          "request": {
+            "header": [],
+            "method": "GET",
+            "url": {
+              "path": [
+                "api",
+                "health"
+              ],
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ]
+            }
+          },
+          "name": "API and MongoDB Health"
+        }
+      ],
+      "name": "0. API & MongoDB"
+    },
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Citizen Registration (Success)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.environment.set('token', res.token);",
+                  "  pm.environment.set('citizenToken', res.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kavya Menon\",\n  \"email\": \"kavya.menon@example.com\",\n  \"password\": \"Secure@1234\",\n  \"phone\": \"9845098765\",\n  \"address\": \"12th Main, HSR Layout Sector 2\",\n  \"city\": \"Bengaluru\",\n  \"pinCode\": \"560102\",\n  \"role\": \"citizen\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Registration Successful",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Registration successful. Welcome to E-Waste Connect!\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"user\": {\n    \"_id\": \"66c000000000000000000001\",\n    \"name\": \"Kavya Menon\",\n    \"email\": \"kavya.menon@example.com\",\n    \"phone\": \"9845098765\",\n    \"role\": \"citizen\",\n    \"isActive\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Citizen Registration (Validation Error - Short Password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A\",\n  \"email\": \"not-an-email\",\n  \"password\": \"1234\",\n  \"phone\": \"123\",\n  \"role\": \"admin\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request - Validation Failed",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Name must be between 2 and 100 characters.\",\n  \"errors\": [\n    { \"field\": \"name\", \"message\": \"Name must be between 2 and 100 characters.\" },\n    { \"field\": \"email\", \"message\": \"Please provide a valid email address.\" },\n    { \"field\": \"password\", \"message\": \"Password must be at least 8 characters long.\" },\n    { \"field\": \"phone\", \"message\": \"Please provide a valid phone number (10-15 digits).\" },\n    { \"field\": \"role\", \"message\": \"Public registration only supports the citizen role. Staff accounts are provisioned by administrators.\" }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Citizen Login (Seeded Demo Account)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.environment.set('token', res.token);",
+                  "  pm.environment.set('citizenToken', res.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"citizen1@ewasteconnect.in\",\n  \"password\": \"Citizen@1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Login Successful",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Login successful.\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"user\": {\n    \"_id\": \"66c000000000000000000005\",\n    \"name\": \"Aarav Sharma\",\n    \"email\": \"citizen1@ewasteconnect.in\",\n    \"role\": \"citizen\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Authenticated User Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{citizenToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Authenticated User",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"user\": {\n    \"_id\": \"66c000000000000000000005\",\n    \"name\": \"Aarav Sharma\",\n    \"email\": \"citizen1@ewasteconnect.in\",\n    \"phone\": \"9880123456\",\n    \"role\": \"citizen\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Collection Centres",
+      "item": [
+        {
+          "name": "Get All Active Collection Centres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.centres && res.centres.length > 0) {",
+                  "  pm.environment.set('centreId', res.centres[0]._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/centres?status=Active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "centres"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Active"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Active Centres List",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"count\": 5,\n  \"centres\": [\n    {\n      \"_id\": \"66c100000000000000000001\",\n      \"centreName\": \"GreenTech E-Waste Hub Bengaluru\",\n      \"centreId\": \"EWC-CTR-001\",\n      \"city\": \"Bengaluru\",\n      \"pinCode\": \"560058\",\n      \"status\": \"Active\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Citizen Workflows",
+      "item": [
+        {
+          "name": "Create E-Waste Collection Request (Success)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.request && res.request._id) {",
+                  "  pm.environment.set('requestId', res.request._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{citizenToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemType\": \"Laptop\",\n  \"itemName\": \"HP ProBook 450 G6\",\n  \"quantity\": 1,\n  \"condition\": \"Non-Working\",\n  \"pickupAddress\": \"204 Indiranagar 100 Feet Road\",\n  \"city\": \"Bengaluru\",\n  \"pinCode\": \"560038\",\n  \"preferredDate\": \"2027-01-15\",\n  \"description\": \"Battery removed; motherboard failure.\",\n  \"centreId\": \"{{centreId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/citizens/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citizens",
+                "requests"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Request Submitted",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"E-waste collection request submitted successfully.\",\n  \"request\": {\n    \"_id\": \"66c200000000000000000001\",\n    \"requestId\": \"REQ-2026-A1B2C3\",\n    \"itemType\": \"Laptop\",\n    \"itemName\": \"HP ProBook 450 G6\",\n    \"status\": \"Pending\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Request (Validation Error - Invalid Quantity & PIN)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{citizenToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemType\": \"InvalidCategory\",\n  \"itemName\": \"\",\n  \"quantity\": 0,\n  \"condition\": \"Broken\",\n  \"pickupAddress\": \"12\",\n  \"city\": \"B\",\n  \"pinCode\": \"abc\",\n  \"preferredDate\": \"2020-01-01\",\n  \"centreId\": \"invalid-id\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/citizens/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citizens",
+                "requests"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request - Validation Failed",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Item type must be one of: Mobile, Laptop, Desktop, Television, Battery, Printer, Refrigerator, Other.\",\n  \"errors\": [\n    { \"field\": \"itemType\", \"message\": \"Item type must be one of: ...\" },\n    { \"field\": \"quantity\", \"message\": \"Quantity must be a positive integer between 1 and 1000.\" },\n    { \"field\": \"pinCode\", \"message\": \"PIN code must be a valid 5 or 6 digit code.\" }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get All Citizen Requests",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{citizenToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/citizens/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citizens",
+                "requests"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Citizen Requests & Stats",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"stats\": { \"totalRequests\": 4, \"pendingRequests\": 1, \"acceptedRequests\": 1, \"completedCollections\": 2 },\n  \"count\": 4,\n  \"requests\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Citizen Request By ID",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{citizenToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/citizens/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citizens",
+                "requests",
+                "{{requestId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Request Details & Timeline",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"request\": { \"requestId\": \"REQ-2026-A1B2C3\", \"status\": \"Pending\" },\n  \"statusHistory\": []\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Staff Workflows",
+      "item": [
+        {
+          "name": "Staff Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.environment.set('staffToken', res.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff1@ewasteconnect.in\",\n  \"password\": \"Staff@1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Staff View Incoming Requests",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/staff/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff",
+                "requests"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accept Collection Request",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Verified and accepted for Bengaluru route pickup.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/staff/requests/{{requestId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff",
+                "requests",
+                "{{requestId}}",
+                "accept"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status -> Pickup Scheduled",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Pickup Scheduled\",\n  \"remarks\": \"Pickup van assigned for 10:00 AM - 12:00 PM slot.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/staff/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status -> Collected",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Collected\",\n  \"remarks\": \"Hardware safely collected from citizen residence.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/staff/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status -> Completed (Creates Collection Record)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staffToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Completed\",\n  \"remarks\": \"Components dismantled and routed to certified smelter.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/staff/requests/{{requestId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff",
+                "requests",
+                "{{requestId}}",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "event": [
+            {
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Completed records are returned from MongoDB\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.have.property(\"records\");",
+                  "});"
+                ]
+              },
+              "listen": "test"
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "value": "{{staffToken}}",
+                  "type": "string",
+                  "key": "token"
+                }
+              ]
+            },
+            "header": [],
+            "method": "GET",
+            "url": {
+              "path": [
+                "api",
+                "staff",
+                "records"
+              ],
+              "raw": "{{baseUrl}}/api/staff/records",
+              "host": [
+                "{{baseUrl}}"
+              ]
+            }
+          },
+          "name": "Get MongoDB Collection Records"
+        }
+      ]
+    },
+    {
+      "name": "5. Admin Operations",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.environment.set('adminToken', res.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@ewasteconnect.in\",\n  \"password\": \"Admin@1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Admin Dashboard Statistics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "dashboard"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Analytics & Charts Data",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "statistics"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Collection Centre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.centre && res.centre._id) {",
+                  "  pm.environment.set('createdCentreId', res.centre._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"centreName\": \"EcoSpark Mysuru Collection Point\",\n  \"address\": \"55 Hebbal Industrial Area\",\n  \"city\": \"Mysuru\",\n  \"pinCode\": \"570016\",\n  \"contactNumber\": \"9845778899\",\n  \"email\": \"mysuru@ewasteconnect.in\",\n  \"operatingHours\": \"Mon - Sat: 9:30 AM - 5:30 PM\",\n  \"acceptedCategories\": [\"Mobile\", \"Laptop\", \"Battery\", \"Printer\"],\n  \"status\": \"Active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/centres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "centres"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Collection Centre",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"centreName\": \"EcoSpark Mysuru Recycling Hub\",\n  \"address\": \"55 Hebbal Industrial Area Phase 2\",\n  \"city\": \"Mysuru\",\n  \"pinCode\": \"570016\",\n  \"contactNumber\": \"9845778899\",\n  \"email\": \"mysuru@ewasteconnect.in\",\n  \"operatingHours\": \"Mon - Sat: 9:00 AM - 6:00 PM\",\n  \"acceptedCategories\": [\"Mobile\", \"Laptop\", \"Desktop\", \"Battery\", \"Printer\"],\n  \"status\": \"Active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/centres/{{createdCentreId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "centres",
+                "{{createdCentreId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete / Deactivate Collection Centre",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/centres/{{createdCentreId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "centres",
+                "{{createdCentreId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

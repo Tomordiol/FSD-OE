@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: 4da646da-24c3-4b79-8547-42290c3b6ec6
+
+localResources:
+  collections:
+    - ../E-Waste-Connect.postman_collection.json
+  environments:
+    - ../E-Waste-Connect.postman_environment.json
